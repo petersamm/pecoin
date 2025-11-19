@@ -7,7 +7,7 @@ The `pecoin` contract implements a minimal fungible token with:
 - Configurable metadata (name, symbol, decimals)
 - Trackable balances per principal
 - `transfer` between principals
-- `mint` restricted to the contract-owner (the deployer)
+- `mint` restricted to a configurable owner
 - `burn` to destroy tokens from the caller's balance
 
 ## Project structure
@@ -24,10 +24,9 @@ The `pecoin` contract implements a minimal fungible token with:
 
 ## Getting started
 
-Clone this repository and run a basic contract check:
+From the project root:
 
 ```bash
-clarity path=null start=null
 cd /home/anthony/Documents/GitHub/pecoin
 clarinet check
 ```
@@ -35,7 +34,6 @@ clarinet check
 Install JavaScript dependencies (for tests and tooling):
 
 ```bash
-bash path=null start=null
 cd /home/anthony/Documents/GitHub/pecoin
 npm install
 ```
@@ -43,7 +41,6 @@ npm install
 Run tests (once you add them under `tests/`):
 
 ```bash
-bash path=null start=null
 npm test
 ```
 
@@ -55,7 +52,6 @@ public and read-only entrypoints.
 ### Metadata
 
 ```clarity
-clarity path=null start=null
 (define-constant TOKEN-NAME "Pecoin")
 (define-constant TOKEN-SYMBOL "PEC")
 (define-constant TOKEN-DECIMALS u6)
@@ -75,10 +71,18 @@ clarity path=null start=null
 
 ### Public functions
 
+#### `set-owner`
+
+```clarity
+(define-public (set-owner) ...)
+```
+
+Sets the contract owner once. After it is set, only this principal can call
+`mint`. Calling `set-owner` again will fail with `(err u104)`.
+
 #### `transfer`
 
 ```clarity
-clarity path=null start=null
 (define-public (transfer (recipient principal) (amount uint)) ...)
 ```
 
@@ -92,22 +96,22 @@ Moves `amount` of tokens from `tx-sender` to `recipient`.
 #### `mint`
 
 ```clarity
-clarity path=null start=null
 (define-public (mint (recipient principal) (amount uint)) ...)
 ```
 
 Mints `amount` of tokens to `recipient`.
 
-- Can only be called by `contract-owner` (the deploying principal)
+- Requires an owner to be set via `set-owner`
+- Only the owner can call `mint`
 - Updates `total-supply` and the recipient's balance
 - Fails with:
   - `(err u100)` – caller is not authorized
   - `(err u102)` – invalid amount (zero)
+  - `(err u103)` – owner not set
 
 #### `burn`
 
 ```clarity
-clarity path=null start=null
 (define-public (burn (amount uint)) ...)
 ```
 
@@ -123,7 +127,6 @@ Burns `amount` of tokens from the caller's balance, reducing `total-supply`.
 From the project root:
 
 ```bash
-bash path=null start=null
 cd /home/anthony/Documents/GitHub/pecoin
 clarinet check
 ```
@@ -136,7 +139,6 @@ syntax or analysis errors.
 You can interact with the contract locally using the Clarinet REPL:
 
 ```bash
-bash path=null start=null
 cd /home/anthony/Documents/GitHub/pecoin
 clarinet console
 ```
@@ -144,8 +146,8 @@ clarinet console
 Inside the console, you can call functions like:
 
 ```clarity
-clarity path=null start=null
-(contract-call? .pecoin mint 'ST1...  u1000)
+(contract-call? .pecoin set-owner)
+(contract-call? .pecoin mint 'ST1... u1000)
 (contract-call? .pecoin transfer 'ST1... u100)
 (contract-call? .pecoin get-balance 'ST1...)
 (contract-call? .pecoin get-total-supply)
